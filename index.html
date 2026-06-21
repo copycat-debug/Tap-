@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Tap Tap!</title>
+<style>
+:root{--bg:#f4f4f2;--ink:#111;--muted:#777;--line:#deded9;--panel:rgba(255,255,255,.72);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Pretendard,sans-serif;color:var(--ink);background:var(--bg);scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{position:relative;width:100vw;min-height:100vh;background:var(--bg);transition:none;user-select:none;touch-action:manipulation}
+#app.grid,#app.orb{background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),var(--bg);background-size:56px 56px;color:var(--ink)}
+#app.waiting{background:#ebe8e0}#app.ready{background:#111;color:white}#app.false{background:#ddd4c8}
+#topbar{position:absolute;top:0;left:0;right:0;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.5);backdrop-filter:blur(14px);z-index:50}
+#app.ready #topbar{background:rgba(0,0,0,.18);border-bottom-color:rgba(255,255,255,.14)}
+.left{display:flex;align-items:center;gap:10px}.brand{font-weight:950;letter-spacing:-.04em;font-size:18px}.themeBtn{border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.64);border-radius:999px;padding:8px 12px;font-weight:950;font-size:13px}.back{display:none;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.64);border-radius:999px;padding:8px 12px;font-weight:950;font-size:13px}.inGame .back{display:block}.inGame .themeBtn{display:none}#app.ready .back{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);color:white}
+.inGame .themeBtn{display:none}
+.stats{display:flex;gap:18px;align-items:center;font-size:13px;color:var(--muted);font-weight:850}.stat strong{color:var(--muted);font-size:15px;margin-left:5px}#app.ready .stats{color:rgba(255,255,255,.65)}#app.ready .stat strong{color:rgba(255,255,255,.65)}
+.screen{position:absolute;inset:0;display:none}.screen.active{display:block}
+#menu{place-items:center;padding:84px 18px 30px;min-height:100vh;overflow-y:auto;scrollbar-width:none}#menu::-webkit-scrollbar{display:none}#menu.active{display:grid;position:relative}.menuBox{width:min(920px,100%);text-align:center}.kicker{font-size:13px;font-weight:950;color:var(--muted);letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}.title{font-size:clamp(58px,12vw,146px);font-weight:950;letter-spacing:-.09em;line-height:.86}.menuSub{height:12px;margin:10px auto 22px;color:var(--muted);font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{min-height:166px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.68);backdrop-filter:blur(16px);border-radius:30px;padding:24px;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.06);transition:transform .14s ease,background .14s ease}.card:hover{transform:translateY(-2px);background:rgba(255,255,255,.84)}.card:active{transform:scale(.985)}.card small{display:block;font-weight:950;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-bottom:18px}.card b{display:block;font-size:34px;font-weight:950;letter-spacing:-.06em;line-height:.95}.card span{display:none}.arrow{margin-top:20px;display:inline-flex;border:1px solid var(--line);background:white;border-radius:999px;padding:9px 13px;font-weight:950}
+.modeCard{position:absolute;left:50%;top:82px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.72);backdrop-filter:blur(16px);border-radius:999px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.06)}#app.ready .modeCard{background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.12)}.chip{padding:10px 15px;border-radius:999px;font-size:14px;font-weight:950;color:#666;white-space:nowrap}.chip.active{background:#111;color:white}#app.ready .chip{color:rgba(255,255,255,.72)}#app.ready .chip.active{background:white;color:#111}
+#playArea,.playAreaExtra{position:absolute;inset:0;display:grid;place-items:center;padding:126px 18px 42px}.center{text-align:center;max-width:900px;width:100%}.label{font-size:clamp(13px,2vw,18px);font-weight:950;color:var(--muted);letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}#app.ready .label{color:rgba(255,255,255,.65)}.main{font-size:clamp(64px,14vw,180px);font-weight:950;letter-spacing:-.08em;line-height:.9}.sub{display:none}#app.ready .sub{display:none}
+.resultCard{display:none;margin:26px auto 0;width:min(520px,calc(100vw - 36px));padding:18px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);border-radius:24px;backdrop-filter:blur(16px);box-shadow:0 10px 28px rgba(0,0,0,.06);color:var(--ink)}.resultCard.show{display:block}.resultTop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.resultAvg{font-size:34px;font-weight:950;letter-spacing:-.06em}.resultList{color:var(--muted);font-size:13px;font-weight:850;text-align:right}.graph{width:100%;height:150px;margin-top:14px}.linePath{fill:none;stroke:#111;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.lineDot{fill:#111}.axisLine{stroke:rgba(0,0,0,.14);stroke-width:1}.graph text{font-size:12px;font-weight:850;fill:#777}.retry{margin-top:12px;border:1px solid var(--line);background:white;border-radius:999px;padding:11px 16px;font-weight:950}
+
+#duelScreen{background:#f4f4f2}
+#duelScreen .modeCard{display:none}
+#app.duel #topbar{top:50%;left:0;right:auto;width:48px;height:168px;transform:translateY(-50%);padding:0;border:1px solid rgba(0,0,0,.1);border-left:0;border-radius:0 22px 22px 0;background:rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+#app.duel .brand,#app.duel .stats{display:none}
+#app.duel .left{width:100%;height:100%;justify-content:center}
+#app.duel .back{display:flex;align-items:center;justify-content:center;width:168px;height:48px;padding:0;transform:rotate(-90deg);border-radius:0;background:transparent;color:#111;border:0;white-space:nowrap;font-weight:950}
+#app.duel.ready #topbar{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.1)}
+.duelBoard{position:absolute;inset:0;display:grid;grid-template-rows:1fr 1fr;overflow:hidden}
+.duelSide{position:relative;display:grid;place-items:center;text-align:center;transition:none;cursor:pointer;touch-action:manipulation}
+.duelSide.black{background:#111;color:white}
+.duelSide.white{background:#fff;color:#111;border-top:1px solid rgba(0,0,0,.14)}
+.duelSide.pressed{background:#777!important;color:white!important;filter:saturate(.4)}
+.duelSide.go{background:#d8ff4f!important;color:#111!important;filter:none!important;box-shadow:inset 0 0 0 8px rgba(0,0,0,.1), inset 0 0 110px rgba(255,255,255,.28)}
+.duelSide.black.go .duelAction,.duelSide.white.go .duelAction{transform:none}
+.duelSide.black.win{background:#111!important;color:white!important;box-shadow:inset 0 0 0 8px rgba(255,255,255,.16), inset 0 0 90px rgba(255,255,255,.08)}
+.duelSide.white.win{background:#fff!important;color:#111!important;box-shadow:inset 0 0 0 8px rgba(0,0,0,.16), inset 0 0 90px rgba(0,0,0,.08)}
+.duelSide.black.lose{background:#222!important;color:#777!important;filter:saturate(.25)}
+.duelSide.white.lose{background:#e2e2e2!important;color:#777!important;filter:saturate(.25)}
+.duelInner{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:28px 18px;transform:translateZ(0)}
+.duelSide.black .duelInner{transform:rotate(180deg)}
+.duelStack{display:grid;gap:12px;place-items:center}
+.duelName{font-size:clamp(34px,8vw,92px);font-weight:950;letter-spacing:-.08em;line-height:.86}
+.duelTeam{font-size:13px;font-weight:950;letter-spacing:.22em;text-transform:uppercase;opacity:.72}
+.duelAction{font-size:clamp(52px,12vw,150px);font-weight:950;letter-spacing:-.09em;line-height:.82;margin-top:6px}
+.duelSide.win .duelAction::before{content:'WINNER';display:block;font-size:clamp(12px,2vw,18px);letter-spacing:.24em;line-height:1.1;margin-bottom:12px;opacity:.72}
+.duelSide.lose .duelAction::before{content:'LOSER';display:block;font-size:clamp(12px,2vw,18px);letter-spacing:.24em;line-height:1.1;margin-bottom:12px;opacity:.58}
+.duelMeta{font-size:13px;font-weight:950;letter-spacing:.18em;text-transform:uppercase;opacity:.62}
+.duelScore{display:flex;gap:8px;align-items:center;justify-content:center}
+.duelDot{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.45}
+.duelDot.on{background:currentColor;opacity:1}
+.duelCenter{display:none}
+@media(max-width:700px){.duelCenter{padding:14px 16px}.duelDot{width:12px;height:12px}#app.duel #topbar{width:44px;height:146px}#app.duel .back{width:146px;height:44px;font-size:12px}}
+
+
+body.inGame{overflow:hidden;height:100%}
+body.dark{--bg:#111;--ink:#f4f4f2;--line:#303030;--panel:rgba(0,0,0,.72);background:var(--bg);color:var(--ink)}
+body.dark #topbar{background:rgba(0,0,0,.5);border-bottom-color:rgba(255,255,255,.12)}
+body.dark .themeBtn,body.dark .back{background:rgba(0,0,0,.64);border-color:rgba(255,255,255,.14);color:#f4f4f2}
+body.dark .card{background:rgba(0,0,0,.68);border-color:rgba(255,255,255,.1);box-shadow:0 10px 28px rgba(0,0,0,.22)}
+body.dark .card:hover{background:rgba(0,0,0,.84)}
+body.dark .arrow,body.dark .retry{background:#111;border-color:#303030;color:#f4f4f2}
+body.dark .modeCard{background:rgba(0,0,0,.72);border-color:rgba(255,255,255,.1)}
+body.dark .chip{color:#aaa}body.dark .chip.active{background:#f4f4f2;color:#111}
+body.dark .resultCard{background:rgba(0,0,0,.75);border-color:rgba(255,255,255,.1);color:#f4f4f2}
+body.dark .linePath{stroke:#f4f4f2}.lineDot{fill:#111}body.dark .lineDot{fill:#f4f4f2}
+body.dark .axisLine{stroke:rgba(255,255,255,.18)}
+body.dark #app.waiting{background:#242424}body.dark #app.ready{background:#f4f4f2;color:#111}body.dark #app.false{background:#333}
+body.dark #app.ready #topbar{background:rgba(255,255,255,.2);border-bottom-color:rgba(0,0,0,.12)}
+body.dark #app.ready .back{background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.14);color:#111}
+body.dark #app.ready .modeCard{background:rgba(255,255,255,.18);border-color:rgba(0,0,0,.12)}
+body.dark #app.ready .chip{color:rgba(0,0,0,.72)}body.dark #app.ready .chip.active{background:#111;color:#fff}
+body.dark #app.ready .label{color:rgba(0,0,0,.65)}
+body.dark #orb{background:#f4f4f2;box-shadow:0 10px 30px rgba(255,255,255,.12)}body.dark #orb::after{border-color:rgba(0,0,0,.9)}body.dark #orb.fly{background:#ddd}
+body.dark #orbPanel{background:rgba(0,0,0,.88);border-color:#303030;color:#f4f4f2}
+body.dark #guideCircle{border-color:rgba(255,255,255,.2)}body.dark .dot{background:rgba(255,255,255,.22)}
+body.dark #duelScreen{background:#111}
+body.dark #app.duel #topbar{background:rgba(0,0,0,.92);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+body.dark #app.duel .back{color:#f4f4f2}
+body.dark .duelSide.black{background:#fff;color:#111}
+body.dark .duelSide.white{background:#111;color:#fff;border-top-color:rgba(255,255,255,.16)}
+body.dark .duelSide.black.win{background:#fff!important;color:#111!important;box-shadow:inset 0 0 0 8px rgba(0,0,0,.16), inset 0 0 90px rgba(0,0,0,.08)}
+body.dark .duelSide.white.win{background:#111!important;color:#fff!important;box-shadow:inset 0 0 0 8px rgba(255,255,255,.18), inset 0 0 90px rgba(255,255,255,.08)}
+body.dark .duelSide.black.lose{background:#ddd!important;color:#777!important;filter:saturate(.25)}
+body.dark .duelSide.white.lose{background:#222!important;color:#777!important;filter:saturate(.25)}
+body.dark .duelSide.go{background:#d8ff4f!important;color:#111!important;box-shadow:inset 0 0 0 8px rgba(0,0,0,.1), inset 0 0 110px rgba(255,255,255,.28)}
+body.dark .flash{background:#111}
+#app.duel .themeBtn{display:none}
+
+#orbStage{position:absolute;inset:62px 0 0 0;overflow:hidden;display:none}#orbScreen.active #orbStage{display:block}#guideCircle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px dashed rgba(0,0,0,.18);border-radius:50%;pointer-events:none}#trail{position:absolute;inset:0;pointer-events:none}.dot{position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.18);transform:translate(-50%,-50%);animation:fadeDot .7s forwards}@keyframes fadeDot{to{opacity:0;transform:translate(-50%,-50%) scale(2.3)}}
+#orb{position:absolute;width:82px;height:82px;border-radius:50%;background:#111;left:50%;top:50%;transform:translate(-50%,-50%) scale(1);cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.18);transition:none;z-index:10}#orb::after{content:"";position:absolute;inset:17px;border-radius:50%;border:2px solid rgba(255,255,255,.9)}#orb.readyOrb{animation:none}#orb.fly{background:#222;box-shadow:0 16px 44px rgba(0,0,0,.24)}#orb.hitOrb{animation:none}@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}@keyframes hitAnim{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(.78)}100%{transform:translate(-50%,-50%) scale(1)}}
+#orbPanel{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(520px,calc(100vw - 32px));padding:18px 20px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:24px;text-align:center;backdrop-filter:blur(16px);box-shadow:0 10px 28px rgba(0,0,0,.06);z-index:16}#orbBig{font-size:44px;font-weight:950;letter-spacing:-.06em;line-height:1}#orbSub{margin-top:8px;color:var(--muted);font-size:14px;font-weight:850}
+#orbLast{margin-top:8px;font-size:18px;font-weight:950;letter-spacing:-.03em}
+#orbProgress{margin-top:6px;color:var(--muted);font-size:13px;font-weight:950;letter-spacing:.16em;text-transform:uppercase}
+#orbPanel.orbDone{bottom:50%;transform:translate(-50%,50%);padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;width:min(560px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+#orbPanel.orbDone #orbSub{display:none}
+#orbPanel.orbDone #orbBig{display:block;order:1;font-size:clamp(86px,16vw,150px);line-height:.85;margin:0 0 26px;letter-spacing:-.09em}
+#orbPanel.orbDone #orbLast,#orbPanel.orbDone #orbProgress{display:none}
+#orbPanel.orbDone #orbResult{display:block;order:2;margin:0 auto;width:100%}
+.orbGraph{margin-top:12px}.hide{display:none!important}
+.flash{position:absolute;inset:0;pointer-events:none;background:white;opacity:0;z-index:25}.flash.on{animation:flash .18s ease}@keyframes flash{0%{opacity:.4}100%{opacity:0}}
+@media(max-width:700px){#topbar{height:58px;padding:0 14px}.brand{font-size:16px}.stats{gap:10px;font-size:11px}.stat strong{font-size:13px}.stat.optional{display:none}.back{padding:7px 10px;font-size:12px}.cards{grid-template-columns:1fr}.card{min-height:132px;border-radius:24px;padding:20px}.card b{font-size:30px}.modeCard{top:72px;max-width:calc(100vw - 22px);overflow:auto;border-radius:22px}.chip{font-size:13px;padding:9px 12px}#playArea,.playAreaExtra{padding-top:118px}.sub{padding:0 14px}#orbStage{inset:58px 0 0 0}#orb{width:76px;height:76px}#orbBig{font-size:38px}#orbPanel{bottom:20px}.resultCard{padding:15px}.graph{height:112px}}
+
+/* mobile comfort + tap feedback tweaks */
+#orb.orbTapPulse{animation:orbTapPulse .18s steps(1,end)}
+@keyframes orbTapPulse{0%{filter:brightness(.72);box-shadow:0 0 0 10px rgba(128,128,128,.32),0 12px 34px rgba(0,0,0,.24)}100%{filter:none}}
+@media(max-width:700px){
+  #menu{padding:70px 12px 22px;align-items:start}
+  .menuBox{padding-top:4px}
+  .kicker{font-size:11px;margin-bottom:10px}
+  .title{font-size:clamp(48px,18vw,82px);line-height:.88}
+  .menuSub{height:8px;margin:8px auto 16px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{min-height:112px;border-radius:20px;padding:15px}
+  .card small{font-size:10px;margin-bottom:12px;letter-spacing:.12em}
+  .card b{font-size:24px;letter-spacing:-.055em}
+  .arrow{margin-top:14px;padding:7px 10px;font-size:12px}
+  #topbar{height:54px;padding:0 12px}
+  .brand{font-size:15px}
+  .themeBtn,.back{font-size:12px;padding:7px 10px}
+  .stats{gap:8px;font-size:10px}
+  .stat strong{font-size:12px;margin-left:3px}
+  .modeCard{top:64px;padding:6px;gap:6px;max-width:calc(100vw - 18px)}
+  .chip{font-size:12px;padding:8px 11px}
+  #playArea,.playAreaExtra{padding:104px 14px 28px}
+  .label{font-size:12px;margin-bottom:10px}
+  .main{font-size:clamp(56px,20vw,116px);line-height:.9}
+  .resultCard{margin-top:18px;width:min(500px,calc(100vw - 24px));border-radius:20px;padding:14px}
+  .resultAvg{font-size:28px}
+  .graph{height:104px}
+  #orbStage{inset:54px 0 0 0}
+  #orb{width:70px;height:70px}
+  #orb::after{inset:14px}
+  #orbPanel{bottom:14px;width:calc(100vw - 22px);padding:14px 16px;border-radius:20px}
+  #orbBig{font-size:34px}
+  #orbSub{font-size:12px;margin-top:6px}#orbLast{font-size:16px;margin-top:6px}#orbProgress{font-size:11px;margin-top:5px}
+  #orbPanel.orbDone{bottom:50%;width:calc(100vw - 24px);padding:0;border-radius:0}
+  #orbPanel.orbDone #orbBig{font-size:clamp(78px,26vw,124px);margin-bottom:22px}
+  #orbPanel.orbDone #orbSub{font-size:13px;margin-bottom:8px}
+  .duelInner{padding:18px 14px}
+  .duelStack{gap:8px}
+  .duelName{font-size:clamp(30px,12vw,58px)}
+  .duelAction{font-size:clamp(46px,18vw,94px)}
+  .duelTeam,.duelMeta{font-size:11px}
+  #app.duel #topbar{width:40px;height:128px}
+  #app.duel .back{width:128px;height:40px;font-size:11px}
+}
+@media(max-width:360px){.cards{grid-template-columns:1fr}.card{min-height:96px}}
+
+
+/* mobile centered menu fix */
+html,body{height:100%;overflow:hidden;}
+#app{height:100dvh;min-height:100dvh;overflow:hidden;}
+#menu{
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  padding:76px 18px max(24px, env(safe-area-inset-bottom));
+}
+#menu::-webkit-scrollbar{display:none;}
+#menu.active{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#menu .menuBox{margin:auto;}
+
+@media(max-width:700px){
+  #app{height:100dvh;min-height:100dvh;}
+  #menu{
+    min-height:100dvh;
+    padding:72px 22px max(34px, env(safe-area-inset-bottom));
+  }
+  #menu.active{display:flex;}
+  .menuBox{width:100%;}
+  .kicker{margin-bottom:8px;font-size:12px;}
+  .title{
+    font-size:clamp(64px,18vw,96px);
+    line-height:.82;
+    margin:0 auto 28px;
+  }
+  .menuSub{display:none;}
+  .cards{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+    width:100%;
+  }
+  .card{
+    min-height:124px;
+    border-radius:20px;
+    padding:18px 16px;
+  }
+  .card small{
+    font-size:10px;
+    margin-bottom:16px;
+    letter-spacing:.2em;
+  }
+  .card b{font-size:24px;}
+  .arrow{
+    margin-top:14px;
+    padding:7px 11px;
+    font-size:13px;
+  }
+}
+
+@media(max-width:380px){
+  #menu{padding-left:14px;padding-right:14px;}
+  .cards{gap:10px;}
+  .card{min-height:116px;padding:16px 14px;}
+  .card b{font-size:22px;}
+  .title{font-size:60px;margin-bottom:22px;}
+}
+
+</style>
+</head>
+<body>
+<div id="app" class="grid">
+  <div id="topbar">
+    <div class="left"><button id="backBtn" class="back" type="button">← Menu</button><div class="brand" id="brand">Tap Tap!</div><button id="themeBtn" class="themeBtn" type="button">Dark</button></div>
+    <div class="stats"><div class="stat">BEST <strong id="best">--</strong></div><div class="stat">AVG <strong id="avg">--</strong></div><div class="stat optional">N <strong id="count">0</strong></div></div>
+  </div>
+
+  <section id="menu" class="screen active">
+    <div class="menuBox">
+      <div class="kicker">TAP TAP!</div>
+      <div class="title">Tap<br>Tap!</div>
+      <div class="menuSub"></div>
+      <div class="cards">
+        <button class="card" data-open="classic"><small>Fullscreen</small><b>Fullscreen</b><span></span><div class="arrow">Open</div></button>
+        <button class="card" data-open="orb"><small>360 Orb</small><b>Orb</b><span></span><div class="arrow">Open</div></button>
+        <button class="card" data-open="duel"><small>Duel</small><b>Duel</b><span></span><div class="arrow">Open</div></button>
+        <button class="card" data-open="sound"><small>Sound</small><b>Sound</b><span></span><div class="arrow">Open</div></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="classicScreen" class="screen">
+    <div class="modeCard"><button class="chip active" data-session="free">Free</button><button class="chip" data-session="measure">Measure</button></div>
+    <main id="playArea"><div class="center"><div class="label" id="label">READY</div><div class="main" id="main">Tap</div><div class="sub" id="sub"></div><div class="resultCard" id="classicResult"></div></div></main>
+  </section>
+
+  <section id="orbScreen" class="screen">
+    <div class="modeCard"><button class="chip active" data-session="free">Free</button><button class="chip" data-session="measure">Measure</button></div>
+    <div id="orbStage"><div id="guideCircle"></div><div id="trail"></div><div id="orb" class="readyOrb" aria-label="Reaction orb"></div></div>
+    <div id="orbPanel"><div id="orbBig">READY</div><div id="orbSub"></div><div id="orbLast">LAST --</div><div id="orbProgress">FREE</div><div id="orbResult" class="resultCard orbGraph"></div></div>
+  </section>
+  <section id="duelScreen" class="screen">
+    <div class="duelBoard">
+      <button class="duelSide black" id="p1Side" data-player="p1" type="button">
+        <div class="duelInner"><div class="duelStack"><div class="duelTeam">BLACK TEAM</div><div class="duelName">P1</div><div class="duelAction" id="p1Action">TAP</div><div class="duelMeta" id="p1Meta">FIRST TO 3</div><div class="duelScore" id="p1Score"></div></div></div>
+      </button>
+      <button class="duelSide white" id="p2Side" data-player="p2" type="button">
+        <div class="duelInner"><div class="duelStack"><div class="duelTeam">WHITE TEAM</div><div class="duelName">P2</div><div class="duelAction" id="p2Action">TAP</div><div class="duelMeta" id="p2Meta">FIRST TO 3</div><div class="duelScore" id="p2Score"></div></div></div>
+      </button>
+    </div>
+    <div class="duelCenter"><div class="duelRound" id="duelLabel">FIRST TO 3</div><div class="duelMainText" id="duelMain">TAP TO START</div><div class="duelHint" id="duelHint">P1 위쪽 · P2 아래쪽</div></div>
+    <div class="resultCard" id="duelResult"></div>
+  </section>
+
+  <section id="soundScreen" class="screen">
+    <div class="modeCard"><button class="chip active" data-session="free">Free</button><button class="chip" data-session="measure">Measure</button></div>
+    <main class="playAreaExtra"><div class="center"><div class="label" id="soundLabel">READY</div><div class="main" id="soundMain">Tap</div><div class="sub"></div><div class="resultCard" id="soundResult"></div></div></main>
+  </section>
+  <div class="flash" id="flash"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const app=$('#app'), menu=$('#menu'), classicScreen=$('#classicScreen'), orbScreen=$('#orbScreen'), duelScreen=$('#duelScreen'), soundScreen=$('#soundScreen'), brand=$('#brand');
+const label=$('#label'), main=$('#main'), flash=$('#flash'), classicResult=$('#classicResult'), orbResult=$('#orbResult'), duelResult=$('#duelResult'), soundResult=$('#soundResult');
+const duelLabel=$('#duelLabel'), duelMain=$('#duelMain'), duelHint=$('#duelHint'), p1Side=$('#p1Side'), p2Side=$('#p2Side'), p1ScoreEl=$('#p1Score'), p2ScoreEl=$('#p2Score'), p1Action=$('#p1Action'), p2Action=$('#p2Action'), p1Meta=$('#p1Meta'), p2Meta=$('#p2Meta'), soundLabel=$('#soundLabel'), soundMain=$('#soundMain');
+const bestEl=$('#best'), avgEl=$('#avg'), countEl=$('#count'), themeBtn=$('#themeBtn');
+let screen='menu', session='free', state='idle', timer=null, timer2=null, startTime=0, measure=[];
+let audioCtx=null;
+let classicRecords=JSON.parse(localStorage.getItem('rt_classic_records_v3')||'[]');
+let orbRecords=JSON.parse(localStorage.getItem('rt_orb_records_v3')||'[]');
+let duelRecords=JSON.parse(localStorage.getItem('rt_duel_records_v1')||'[]');
+let soundRecords=JSON.parse(localStorage.getItem('rt_sound_records_v1')||'[]');
+const LIMIT=5;
+
+let darkMode=localStorage.getItem('tap_theme')==='dark';
+function applyTheme(){
+  document.body.classList.toggle('dark',darkMode);
+  themeBtn.textContent=darkMode?'Light':'Dark';
+}
+themeBtn.onclick=e=>{e.stopPropagation();if(screen!=='menu')return;darkMode=!darkMode;localStorage.setItem('tap_theme',darkMode?'dark':'light');applyTheme()};
+applyTheme();
+function getRecords(){return screen==='orb'?orbRecords:screen==='duel'?duelRecords:screen==='sound'?soundRecords:classicRecords}
+function avg(a){return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null}
+function save(){localStorage.setItem('rt_classic_records_v3',JSON.stringify(classicRecords.slice(-100)));localStorage.setItem('rt_orb_records_v3',JSON.stringify(orbRecords.slice(-100)));localStorage.setItem('rt_duel_records_v1',JSON.stringify(duelRecords.slice(-100)));localStorage.setItem('rt_sound_records_v1',JSON.stringify(soundRecords.slice(-100)))}
+function stats(){const a=getRecords(), best=a.length?Math.round(Math.min(...a)):null, av=avg(a);bestEl.textContent=best?best+'ms':'--';avgEl.textContent=av?av+'ms':'--';countEl.textContent=a.length}
+function setApp(c){app.className=screen==='duel'?('duel '+c):c}
+function show(which){[menu,classicScreen,orbScreen,duelScreen,soundScreen].forEach(x=>x.classList.remove('active'));which.classList.add('active')}
+function clearAll(){clearTimeout(timer);clearTimeout(timer2);timer=null;timer2=null}
+function setChips(){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.session===session))}
+function resetMeasure(){measure=[];[classicResult,orbResult,duelResult,soundResult].forEach(x=>x.classList.remove('show'))}
+function nextMeasureText(){return session==='measure'?`${Math.min(measure.length+1,LIMIT)}/${LIMIT}`:''}
+function currentMeasureText(){return session==='measure'?`${Math.min(measure.length,LIMIT)}/${LIMIT}`:''}
+function graphHTML(vals){
+  const w=470,h=150,left=28,right=18,top=18,bottom=34;
+  const max=Math.max(...vals,260), min=Math.min(...vals,120), range=Math.max(1,max-min);
+  const step=(w-left-right)/(vals.length-1||1);
+  const pts=vals.map((v,i)=>({x:left+i*step,y:top+(max-v)/range*(h-top-bottom),v,i}));
+  const d=pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  const dots=pts.map(p=>`<circle class="lineDot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5"></circle><text x="${p.x.toFixed(1)}" y="${Math.max(14,p.y-10).toFixed(1)}" text-anchor="middle">${Math.round(p.v)}</text><text x="${p.x.toFixed(1)}" y="132" text-anchor="middle">${p.i+1}</text>`).join('');
+  return `<svg class="graph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line class="axisLine" x1="${left}" y1="116" x2="${w-right}" y2="116"/><path class="linePath" d="${d}"/>${dots}</svg>`
+}
+function doneHTML(vals){return `<div class="resultTop"><div><div class="kicker" style="margin:0 0 6px">AVERAGE</div><div class="resultAvg">${avg(vals)}ms</div></div><div class="resultList">${vals.map(v=>Math.round(v)+'ms').join('<br>')}</div></div>${graphHTML(vals)}<button class="retry" type="button">Retry</button>`}
+function showDone(target){target.innerHTML=doneHTML(measure);target.classList.add('show');target.querySelector('.retry').onclick=e=>{e.stopPropagation();resetMode()}}
+function addMeasure(ms){if(session!=='measure')return false;measure.push(ms);return measure.length>=LIMIT}
+function resetMode(){resetMeasure();if(screen==='classic')idleClassic('Tap');else if(screen==='orb')resetOrb();else if(screen==='duel')idleDuel('Tap');else if(screen==='sound')idleSound('Tap')}
+function goMenu(){clearAll();screen='menu';session='free';state='idle';document.body.classList.remove('inGame');brand.textContent='Tap Tap!';setApp('grid');show(menu);resetMeasure();stats()}
+function openMode(kind){screen=kind;session='free';resetMeasure();setChips();document.body.classList.add('inGame');brand.textContent=kind==='classic'?'Fullscreen':kind==='orb'?'Orb':kind==='duel'?'Duel':'Sound';show(kind==='classic'?classicScreen:kind==='orb'?orbScreen:kind==='duel'?duelScreen:soundScreen);resetMode();stats()}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMode(b.dataset.open));
+document.querySelectorAll('.chip').forEach(b=>b.onclick=e=>{e.stopPropagation();session=b.dataset.session;setChips();resetMode()});
+$('#backBtn').onclick=e=>{e.stopPropagation();goMenu()};
+function record(ms){if(screen==='classic')classicRecords.push(ms);else if(screen==='orb')orbRecords.push(ms);else if(screen==='duel')duelRecords.push(ms);else if(screen==='sound')soundRecords.push(ms);save();stats()}
+function flashIt(){flash.classList.remove('on');void flash.offsetWidth;flash.classList.add('on')}
+function orbTapFeedback(){orb.classList.remove('orbTapPulse');void orb.offsetWidth;orb.classList.add('orbTapPulse')}
+function beep(freq=880,dur=.08,type='sine',vol=.12){try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();osc.connect(gain);gain.connect(audioCtx.destination);osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(vol,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);osc.start();osc.stop(audioCtx.currentTime+dur)}catch(e){}}
+function sfx(name){
+  if(name==='tap')return beep(520,.045,'square',.06);
+  if(name==='count')return beep(360,.055,'sine',.08);
+  if(name==='draw')return beep(1120,.12,'triangle',.14);
+  if(name==='hit')return beep(760,.075,'square',.1);
+  if(name==='foul')return beep(140,.18,'sawtooth',.12);
+  if(name==='win'){beep(660,.09,'triangle',.1);setTimeout(()=>beep(990,.12,'triangle',.1),90);return}
+  if(name==='miss')return beep(180,.14,'sawtooth',.1);
+}
+
+function idleClassic(txt){clearAll();state='idle';setApp('grid');classicResult.classList.remove('show');label.textContent=nextMeasureText()||'READY';main.textContent=txt}
+function beginClassicWait(playTapSound=true){
+  if(playTapSound)sfx('tap');
+  if(session==='measure'&&measure.length>=LIMIT)return;
+  clearAll();
+  state='waiting';
+  setApp('waiting');
+  label.textContent=nextMeasureText()||'READY';
+  main.textContent='Ready..';
+  timer=setTimeout(()=>{state='ready';setApp('ready');label.textContent=nextMeasureText()||'READY';main.textContent='TAP';sfx('draw');startTime=performance.now()},900+Math.random()*2600)
+}
+function startClassic(){beginClassicWait(true)}
+function finishClassic(){sfx('hit');const ms=Math.round(performance.now()-startTime);record(ms);flashIt();state='idle';setApp('grid');const done=addMeasure(ms);if(done){label.textContent='';main.textContent=avg(measure)+'ms';showDone(classicResult);return}label.textContent=currentMeasureText()||'RESULT';main.textContent=ms+'ms'}
+function autoMissClassic(){clearAll();state='miss';setApp('false');label.textContent='MISS';main.textContent='MISS';sfx('miss')}
+function tapClassic(){if(state==='miss')return beginClassicWait(true);if(state==='idle')return startClassic();if(state==='waiting')return autoMissClassic();if(state==='ready')finishClassic()}
+
+
+let duel={p1:0,p2:0,locked:false,started:false};
+function drawDuelScore(){
+  const dots=(n)=>[0,1,2].map(i=>`<span class="duelDot ${i<n?'on':''}"></span>`).join('');
+  p1ScoreEl.innerHTML=dots(duel.p1);p2ScoreEl.innerHTML=dots(duel.p2);
+}
+function duelScoreText(){return `FIRST TO 3 · ${duel.p1} : ${duel.p2}`}
+function setDuelSides(mode,winner){
+  p1Side.classList.remove('pressed','win','lose','go');p2Side.classList.remove('pressed','win','lose','go');
+  if(mode==='go'){
+    p1Side.classList.add('go');
+    p2Side.classList.add('go');
+  }
+  if(mode==='pressed'){(winner==='p1'?p1Side:p2Side).classList.add('pressed')}
+  if(mode==='result'){
+    (winner==='p1'?p1Side:p2Side).classList.add('win');
+    (winner==='p1'?p2Side:p1Side).classList.add('lose');
+  }
+}
+function setDuelText(action,meta){
+  p1Action.textContent=action;p2Action.textContent=action;
+  p1Meta.textContent=meta;p2Meta.textContent=meta;
+}
+function setDuelGoText(){
+  setDuelText('TAP!', duelScoreText()+' · GO');
+}
+function idleDuel(){
+  clearAll();state='idle';setApp('grid');duelResult.classList.remove('show');
+  duel={p1:0,p2:0,locked:false,started:false};drawDuelScore();setDuelSides();
+  setDuelText('TAP', 'FIRST TO 3 · START');
+}
+function nextDuelText(){setDuelText('TAP', duelScoreText()+' · START')}
+function startDuel(){
+  if(duel.locked)return;clearAll();duel.started=true;state='countdown';setApp('grid');setDuelSides();nextDuelText();
+  let n=3;setDuelText(String(n), duelScoreText()+' · WAIT');sfx('count');
+  const tick=()=>{n--; if(n>0){setDuelText(String(n), duelScoreText()+' · WAIT');sfx('count');timer=setTimeout(tick,620)}else{setDuelText('READY', duelScoreText()+' · WAIT');state='waiting';timer=setTimeout(()=>{state='ready';setApp('ready');setDuelSides('go');setDuelGoText();startTime=performance.now();sfx('draw')},650+Math.random()*1450)}};
+  timer=setTimeout(tick,620)
+}
+function endDuelMatch(){
+  const winner=duel.p1>duel.p2?'p1':'p2';
+  state='done';duel.locked=true;setApp('grid');setDuelSides('result',winner);
+  if(winner==='p1'){
+    p1Action.textContent='P1 WIN!'; p2Action.textContent='P2 LOSE..';
+  }else{
+    p1Action.textContent='P1 LOSE..'; p2Action.textContent='P2 WIN!';
+  }
+  p1Meta.textContent=`MATCH END · ${duel.p1} : ${duel.p2} · TAP TO RESTART`;
+  p2Meta.textContent=`MATCH END · ${duel.p1} : ${duel.p2} · TAP TO RESTART`;
+  sfx('win')
+}
+function awardDuel(winner,reason=''){
+  clearAll();state='result';duel.locked=true;setApp('grid');setDuelSides('result',winner);sfx(reason==='foul'?'foul':'hit');
+  duel[winner]++;drawDuelScore();
+  const ms=reason==='foul'?null:Math.round(performance.now()-startTime);
+  const winText=reason==='foul'?(winner==='p1'?'P1 WIN':'P2 WIN'):(winner==='p1'?`P1 ${ms}ms`:`P2 ${ms}ms`);
+  setDuelText(winText, reason==='foul'?'FOUL · POINT':duelScoreText());
+  if(duel[winner]>=3){timer=setTimeout(()=>endDuelMatch(),900);return}
+  timer=setTimeout(()=>{duel.locked=false;state='idle';setApp('grid');setDuelSides();nextDuelText()},980)
+}
+function tapDuel(player){
+  if(state==='done')return idleDuel();
+  if(state==='idle')return startDuel();
+  if(state==='countdown'||state==='waiting')return awardDuel(player==='p1'?'p2':'p1','foul');
+  if(state==='ready')return awardDuel(player);
+}
+
+function idleSound(txt){clearAll();state='idle';setApp('grid');soundResult.classList.remove('show');soundLabel.textContent=nextMeasureText()||'READY';soundMain.textContent=txt}
+function beginSoundWait(playTapSound=true){
+  if(playTapSound)sfx('tap');
+  if(session==='measure'&&measure.length>=LIMIT)return;
+  clearAll();
+  beep(1,.01);
+  state='waiting';
+  setApp('waiting');
+  soundLabel.textContent=nextMeasureText()||'READY';
+  soundMain.textContent='Ready..';
+  timer=setTimeout(()=>{state='ready';beep(1040,.09);startTime=performance.now()},900+Math.random()*2600)
+}
+function startSound(){beginSoundWait(true)}
+function finishSound(){sfx('hit');const ms=Math.round(performance.now()-startTime);record(ms);flashIt();state='idle';setApp('grid');const done=addMeasure(ms);if(done){soundLabel.textContent='';soundMain.textContent=avg(measure)+'ms';showDone(soundResult);return}soundLabel.textContent=currentMeasureText()||'RESULT';soundMain.textContent=ms+'ms'}
+function autoMissSound(){clearAll();state='miss';setApp('false');soundLabel.textContent='MISS';soundMain.textContent='MISS';sfx('miss')}
+function tapSound(){if(state==='miss')return beginSoundWait(true);if(state==='idle')return startSound();if(state==='waiting')return autoMissSound();if(state==='ready')finishSound()}
+
+app.addEventListener('pointerdown',e=>{if(e.target.closest('#topbar')||e.target.closest('.modeCard')||e.target.closest('.resultCard')||e.target.closest('.duelSide'))return;if(screen==='classic')tapClassic();else if(screen==='sound')tapSound()});
+p1Side.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(screen==='duel')tapDuel('p1')});
+p2Side.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(screen==='duel')tapDuel('p2')});
+document.addEventListener('keydown',e=>{if(e.code==='Escape')goMenu();if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(screen==='classic')tapClassic();else if(screen==='duel')tapDuel(e.code==='KeyQ'?'p1':'p2');else if(screen==='sound')tapSound();else if(screen==='orb')orbState==='ready'?startFly():finishHit()}});
+
+const orb=$('#orb'), orbStage=$('#orbStage'), trail=$('#trail'), guideCircle=$('#guideCircle'), orbBig=$('#orbBig'), orbSub=$('#orbSub'), orbLast=$('#orbLast'), orbProgress=$('#orbProgress'), orbPanel=$('#orbPanel');
+let orbState='ready', orbStart=0, center={x:0,y:0}, fixedDistance=260;
+function rect(){return orbStage.getBoundingClientRect()}function setOrb(x,y){orb.style.left=x+'px';orb.style.top=y+'px'}
+function computeDistance(){const r=rect(), rr=orb.offsetWidth/2;fixedDistance=Math.round(Math.min(260,Math.max(110,Math.min(r.width/2-rr-22,r.height/2-rr-84,r.height/2-rr-150))));guideCircle.style.width=fixedDistance*2+'px';guideCircle.style.height=fixedDistance*2+'px'}
+function updateOrbProgress(){orbProgress.textContent=session==='measure'?`LEFT ${Math.max(0,LIMIT-measure.length)} · ${Math.min(measure.length+1,LIMIT)}/${LIMIT}`:'FREE'}
+function resetOrb(){clearAll();trail.innerHTML='';setApp('orb');orbPanel.classList.remove('orbDone');orbResult.classList.remove('show');guideCircle.style.display='';const r=rect();center={x:r.width/2,y:r.height/2};computeDistance();setOrb(center.x,center.y);orbState='ready';orb.className='readyOrb';orbBig.textContent='READY';orbSub.textContent='';if(!orbLast.textContent)orbLast.textContent='LAST --';updateOrbProgress();stats()}
+function randomTarget(){const a=Math.random()*Math.PI*2;return{x:center.x+Math.cos(a)*fixedDistance,y:center.y+Math.sin(a)*fixedDistance}}
+function addTrail(x,y){const d=document.createElement('div');d.className='dot';d.style.left=x+'px';d.style.top=y+'px';trail.appendChild(d);setTimeout(()=>d.remove(),720)}
+function startFly(){
+  const now=performance.now();
+  if(screen!=='orb'||orbState!=='ready'||(session==='measure'&&measure.length>=LIMIT))return;
+  sfx('tap');
+  const t=randomTarget();
+  orbState='flying';
+  
+  orb.className='fly';
+  orbBig.textContent='GO';
+  orbSub.textContent='';
+  updateOrbProgress();
+  addTrail(center.x,center.y);
+  orb.style.transition='none';
+  setOrb(t.x,t.y);
+  orbStart=performance.now()
+}
+function finishHit(){
+  const now=performance.now();
+  if(screen!=='orb'||orbState!=='flying')return;
+  sfx('hit');
+  const ms=Math.round(now-orbStart);
+  record(ms);
+  orbTapFeedback();
+  const done=addMeasure(ms);
+  orbLast.textContent='LAST '+ms+'ms';
+  updateOrbProgress();
+
+  orb.style.transition='none';
+  setOrb(center.x,center.y);
+
+  if(done){
+    orbPanel.classList.add('orbDone');
+    guideCircle.style.display='none';
+    orbSub.textContent='';
+    orbBig.textContent=avg(measure)+'ms';
+    showDone(orbResult);
+    orb.className='hide';
+    orbState='ready';
+    return;
+  }
+
+  orbState='ready';
+  orb.className='readyOrb';
+  orbBig.textContent='READY';
+  orbSub.textContent='';
+  updateOrbProgress();
+}
+orb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();orbState==='ready'?startFly():finishHit()});
+window.addEventListener('resize',()=>{if(screen==='orb')resetOrb()});
+goMenu();
+</script>
+</body>
+</html>
